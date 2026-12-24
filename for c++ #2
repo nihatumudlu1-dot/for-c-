@@ -1,0 +1,76 @@
+#include <iostream>
+#include <vector>
+#include <cmath>
+#include <chrono>
+#include <thread>
+#include <random>
+
+struct Particle {
+    double x, y;
+    double vx, vy;
+};
+
+int main() {
+    constexpr int W = 80;
+    constexpr int H = 24;
+    constexpr int N = 160;
+    constexpr double dt = 0.08;
+
+    std::mt19937 rng(42);
+    std::uniform_real_distribution<double> distX(0.0, W - 1.0);
+    std::uniform_real_distribution<double> distY(0.0, H - 1.0);
+
+    std::vector<Particle> pts;
+    pts.reserve(N);
+    for (int i = 0; i < N; ++i) {
+        double x = distX(rng);
+        double y = distY(rng);
+        double dx = (W * 0.5) - x;
+        double dy = (H * 0.5) - y;
+        // İlk anda orbital sürət ver ki, hissəciklər mərkəzə düşməsin, dövr etsin
+        pts.push_back({x, y, -dy * 0.06, dx * 0.06});
+    }
+
+    const char* ramp = " .:-=+*#%@";
+    std::cout << "\x1b[2J\x1b[?25l"; // Ekranı təmizlə, kursoru gizlə
+
+    for (int frame = 0; frame < 300; ++frame) {
+        std::vector<int> grid(W * H, 0);
+        double cx = W * 0.5 + std::cos(frame * 0.03) * 6.0;
+        double cy = H * 0.5 + std::sin(frame * 0.04) * 3.0;
+
+        for (auto& p : pts) {
+            double dx = cx - p.x;
+            double dy = cy - p.y;
+            double r2 = dx * dx + dy * dy + 8.0;
+            double pull = 18.0 / r2;
+
+            p.vx = (p.vx + dx * pull * dt) * 0.992;
+            p.vy = (p.vy + dy * pull * dt) * 0.992;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            int gx = static_cast<int>(std::round(p.x));
+            int gy = static_cast<int>(std::round(p.y));
+            if (gx >= 0 && gx < W && gy >= 0 && gy < H) {
+                grid[gy * W + gx]++;
+            }
+        }
+
+        std::cout << "\x1b[H"; // Kursoru yuxarı qaytar
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                int c = grid[y * W + x];
+                char ch = (c == 0) ? ' ' : ramp[std::min(c * 2, 9)];
+                int color = 32 + (std::min(c, 5)); // Yaşıl-firuzəyi çalarlar
+                std::cout << "\x1b[" << color << "m" << ch;
+            }
+            std::cout << "\x1b[0m\n";
+        }
+        std::cout << "\x1b[36mFrame " << frame + 1 << "/300  |  Ctrl+C ilə çıx\x1b[0m\n";
+        std::this_thread::sleep_for(std::chrono::milliseconds(33));
+    }
+
+    std::cout << "\x1b[?25h"; // Kursoru geri qaytar
+    return 0;
+}
