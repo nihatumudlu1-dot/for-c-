@@ -1,0 +1,50 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <cmath>
+#include <iomanip>
+
+struct CloudFrame {
+    double windSpeed;     // m/s
+    double humidity;      // %
+    double altitude;      // m
+    std::string tag;
+};
+
+class SkyPaste {
+private:
+    std::vector<CloudFrame> buffer;
+
+    static double comfortIndex(const CloudFrame& f) {
+        return (f.humidity * 0.6) + (f.altitude / 100.0) - (f.windSpeed * 1.4);
+    }
+
+public:
+    void pin(const CloudFrame& frame) {
+        buffer.push_back(frame);
+    }
+
+    void broadcast() const {
+        std::cout << "=== HAVAYA YAPIŞDIRILAN C++ KODI ===\n";
+        for (size_t i = 0; i < buffer.size(); ++i) {
+            const auto& f = buffer[i];
+            double idx = comfortIndex(f);
+            std::cout << "[" << i + 1 << "] " << f.tag
+                      << " | Külək: " << f.windSpeed << " m/s"
+                      << " | Rütubət: " << f.humidity << "%"
+                      << " | Hündürlük: " << f.altitude << " m"
+                      << " | İndeks: " << std::fixed << std::setprecision(1) << idx
+                      << "\n";
+        }
+    }
+};
+
+int main() {
+    SkyPaste sky;
+    sky.pin({3.2, 64.0, 1200.0, "Cumulus_01"});
+    sky.pin({5.8, 71.5, 2400.0, "Cirrus_Echo"});
+
+    std::cout << "Kod hazırdır — indi tək qalan onu buludlara Ctrl+V etməkdir.\n\n";
+    sky.broadcast();
+    return 0;
+}
